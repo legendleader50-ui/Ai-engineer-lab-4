@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Response Generator</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
+        
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-color: #0f172a;
+            --surface: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #cbd5e1;
+            --border: #334155;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at top right, #312e81, #0f172a 40%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            padding: 2.5rem;
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 40px rgba(99, 102, 241, 0.1);
+            animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        h1 {
+            font-weight: 600;
+            font-size: 2rem;
+            margin-top: 0;
+            margin-bottom: 2rem;
+            text-align: center;
+            background: linear-gradient(135deg, #a5b4fc, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 1.2rem;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.6);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-size: 1.05rem;
+            line-height: 1.5;
+            resize: vertical;
+            min-height: 120px;
+            box-sizing: border-box;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        textarea::placeholder {
+            color: #64748b;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        button {
+            padding: 1rem 1.5rem;
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            background: #334155;
+            color: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .spinner {
+            display: none;
+            width: 22px;
+            height: 22px;
+            border: 3px solid rgba(255,255,255,0.2);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .response-container {
+            display: none;
+            margin-top: 2rem;
+            padding: 1.8rem;
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .response-container.visible {
+            display: block;
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .response-row {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .response-row:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .label {
+            font-size: 0.8rem;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .value {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #e2e8f0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            background: rgba(192, 132, 252, 0.15);
+            color: #c084fc;
+            border: 1px solid rgba(192, 132, 252, 0.3);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            margin-right: 0.5rem;
+            margin-top: 0.4rem;
+            font-weight: 500;
+        }
+        
+        .confidence-bar-bg {
+            height: 8px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 4px;
+            margin-top: 0.8rem;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .confidence-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #34d399, #10b981);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+        }
+
+        .error-message {
+            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            padding: 1rem;
+            border-radius: 12px;
+            margin-top: 1rem;
+            text-align: center;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>AI Response Generator</h1>
+        
+        <div class="input-group">
+            <textarea id="promptInput" placeholder="What would you like to ask or analyze?"></textarea>
+            <button id="submitBtn">
+                <span id="btnText">Generate Intelligence</span>
+                <div class="spinner" id="spinner"></div>
+            </button>
+        </div>
+
+        <div id="errorMsg" class="error-message"></div>
+
+        <div id="responseBox" class="response-container">
+            <div class="response-row">
+                <div class="label">Answer</div>
+                <div class="value" id="resAnswer"></div>
+            </div>
+            
+            <div class="response-row">
+                <div class="label">Confidence Score (<span id="resConfidenceText">0</span>%)</div>
+                <div class="confidence-bar-bg">
+                    <div class="confidence-bar-fill" id="resConfidenceBar"></div>
+                </div>
+            </div>
+            
+            <div class="response-row">
+                <div class="label">Recommended Action</div>
+                <div class="value" id="resAction"></div>
+            </div>
+            
+            <div class="response-row">
+                <div class="label">Source References</div>
+                <div class="value" id="resSourceIds"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const submitBtn = document.getElementById('submitBtn');
+        const promptInput = document.getElementById('promptInput');
+        const btnText = document.getElementById('btnText');
+        const spinner = document.getElementById('spinner');
+        const responseBox = document.getElementById('responseBox');
+        const errorMsg = document.getElementById('errorMsg');
+
+        submitBtn.addEventListener('click', async () => {
+            const message = promptInput.value.trim();
+            if (!message) return;
+
+            // Prepare UI for loading
+            submitBtn.disabled = true;
+            btnText.style.display = 'none';
+            spinner.style.display = 'block';
+            responseBox.classList.remove('visible');
+            errorMsg.style.display = 'none';
+            document.getElementById('resConfidenceBar').style.width = '0%';
+
+            try {
+                const res = await fetch('/api/response', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.error || 'Failed to fetch response');
+                }
+
+                // Render Answer
+                document.getElementById('resAnswer').textContent = data.answer || 'N/A';
+                
+                // Render Confidence
+                const confidencePercent = Math.round((data.confidence || 0) * 100);
+                document.getElementById('resConfidenceText').textContent = confidencePercent;
+                
+                // Smooth bar animation
+                setTimeout(() => {
+                    document.getElementById('resConfidenceBar').style.width = `${confidencePercent}%`;
+                }, 150);
+
+                // Render Action
+                const actionContainer = document.getElementById('resAction');
+                actionContainer.innerHTML = '';
+                if (data.action && data.action.toLowerCase() !== 'none') {
+                    const span = document.createElement('span');
+                    span.className = 'badge';
+                    span.textContent = data.action;
+                    actionContainer.appendChild(span);
+                } else {
+                    actionContainer.textContent = 'None recommended';
+                }
+                
+                // Render Sources
+                const sourcesContainer = document.getElementById('resSourceIds');
+                sourcesContainer.innerHTML = '';
+                if (data.source_ids && data.source_ids.length > 0) {
+                    data.source_ids.forEach(id => {
+                        const span = document.createElement('span');
+                        span.className = 'badge';
+                        span.style.background = 'rgba(99, 102, 241, 0.15)';
+                        span.style.color = '#818cf8';
+                        span.style.borderColor = 'rgba(99, 102, 241, 0.3)';
+                        span.textContent = id;
+                        sourcesContainer.appendChild(span);
+                    });
+                } else {
+                    sourcesContainer.textContent = 'No sources available';
+                }
+
+                // Show Container
+                responseBox.classList.add('visible');
+
+            } catch (err) {
+                errorMsg.textContent = err.message;
+                errorMsg.style.display = 'block';
+            } finally {
+                // Reset UI state
+                submitBtn.disabled = false;
+                btnText.style.display = 'block';
+                spinner.style.display = 'none';
+            }
+        });
+
+        // Allow 'Enter' (Ctrl+Enter or Cmd+Enter) to submit
+        promptInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                submitBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
